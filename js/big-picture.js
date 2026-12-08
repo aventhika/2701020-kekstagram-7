@@ -9,6 +9,11 @@ const closeButton = bigPicture.querySelector('.big-picture__cancel');
 const commentCount = bigPicture.querySelector('.social__comment-count');
 const commentsLoader = bigPicture.querySelector('.comments-loader');
 
+const COMMENTS_PER_PORTION = 5;
+
+let shownCommentsCount = 0;
+let currentComments = [];
+
 // Создаём один комментарий
 const createComment = (comment) => {
   const commentElement = document.createElement('li');
@@ -28,6 +33,32 @@ const createComment = (comment) => {
   commentElement.append(commentImage, commentText);
 
   return commentElement;
+};
+
+// Показываем следующую порцию комментариев
+const renderComments = () => {
+  const commentsToShow = currentComments.slice(
+    shownCommentsCount,
+    shownCommentsCount + COMMENTS_PER_PORTION
+  );
+
+  const commentsFragment = document.createDocumentFragment();
+
+  commentsToShow.forEach((comment) => {
+    commentsFragment.append(createComment(comment));
+  });
+
+  commentsList.append(commentsFragment);
+
+  shownCommentsCount += commentsToShow.length;
+
+  commentCount.textContent = `${shownCommentsCount} из ${currentComments.length} комментариев`;
+
+  if (shownCommentsCount >= currentComments.length) {
+    commentsLoader.classList.add('hidden');
+  } else {
+    commentsLoader.classList.remove('hidden');
+  }
 };
 
 // Закрываем большое изображение
@@ -57,24 +88,24 @@ const openBigPicture = (photo) => {
   commentsCount.textContent = photo.comments.length;
   socialCaption.textContent = photo.description;
 
+  // Подготавливаем комментарии
+  currentComments = photo.comments;
+  shownCommentsCount = 0;
+
   // Очищаем старые комментарии
   commentsList.innerHTML = '';
 
-  // Добавляем новые комментарии
-  const commentsFragment = document.createDocumentFragment();
+  // Показываем счётчик
+  commentCount.classList.remove('hidden');
 
-  photo.comments.forEach((comment) => {
-    commentsFragment.append(createComment(comment));
-  });
-
-  commentsList.append(commentsFragment);
-
-  // Скрываем ненужные блоки
-  commentCount.classList.add('hidden');
-  commentsLoader.classList.add('hidden');
+  // Показываем первую порцию комментариев
+  renderComments();
 
   document.addEventListener('keydown', onDocumentKeydown);
 };
+
+// Загружаем следующие комментарии по нажатию
+commentsLoader.addEventListener('click', renderComments);
 
 // Закрытие по крестику
 closeButton.addEventListener('click', closeBigPicture);
